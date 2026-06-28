@@ -31,7 +31,6 @@ class PantallaJuego(tk.Frame):
     # ── Construcción de la pantalla ───────────────────────────
 
     def _construir(self):
-        # Cabecera
         cabecera = tk.Frame(self, bg=COLOR_PANEL)
         cabecera.pack(fill="x")
         tk.Frame(cabecera, bg=COLOR_ACENTO, height=3).pack(fill="x")
@@ -71,7 +70,6 @@ class PantallaJuego(tk.Frame):
             )
             self.lbl_sugerencia.pack(fill="x")
 
-        # Cuerpo principal
         cuerpo = tk.Frame(self, bg=COLOR_FONDO)
         cuerpo.pack(fill="both", expand=True, padx=10, pady=10)
 
@@ -138,7 +136,7 @@ class PantallaJuego(tk.Frame):
         self.btn_fallo = self._boton_accion(frame, "Provocar un fallo",          "Simula un fallo inesperado en hardware.",   self._accion_fallo,       COLOR_ROJO)
         self.btn_rep   = self._boton_accion(frame, "Reparar servidor caído",     "Vuelve a poner en línea un servidor.",      self._accion_reparar,     COLOR_VERDE)
         self.btn_cola  = self._boton_accion(frame, "Atender cola de espera",     "Reintenta conectar a los retenidos.",       self._accion_cola,        COLOR_AMARILLO)
-        self.btn_fin   = self._boton_accion(frame, "Ver Resultados Finales",     "Termina la simulación y calcula nota.",     self.al_finalizar,        COLOR_TEXTO_SUAVE)
+        self.btn_fin   = self._boton_accion(frame, "Ver Resultados Finales",     "Termina la simulación y ve tu puntuación.", self.al_finalizar,        COLOR_TEXTO_SUAVE)
 
     def _boton_accion(self, parent, texto, tooltip, comando, color):
         f = tk.Frame(parent, bg=COLOR_BOTON)
@@ -196,7 +194,10 @@ class PantallaJuego(tk.Frame):
             "   IMPORTANCIA: Demuestra la resiliencia de la arquitectura.\n\n"
             "5. ATENDER COLA DE ESPERA:\n"
             "   Despacha estudiantes que no pudieron conectarse.\n"
-            "   IMPORTANCIA: Garantiza que nadie pierda su matrícula."
+            "   IMPORTANCIA: Garantiza que nadie pierda su matrícula.\n\n"
+            "6. VER RESULTADOS FINALES:\n"
+            "   Cuando quieras terminar, presiona este botón.\n"
+            "   Recibirás una calificación y retroalimentación completa."
         )
         area = tk.Text(
             modal.cuerpo, bg=COLOR_PANEL, fg=COLOR_TEXTO,
@@ -215,7 +216,7 @@ class PantallaJuego(tk.Frame):
 
     def _accion_estudiantes(self):
         self._destruir_modal()
-        modal = PanelModalInterno(self, "ENVIAR OLA DE ESTUDIANTES", COLOR_ACENTO, width=500, height=350)
+        modal = PanelModalInterno(self, "ENVIAR OLA DE ESTUDIANTES", COLOR_ACENTO, width=500, height=370)
         self.modal_activo = modal
 
         tk.Label(
@@ -456,7 +457,7 @@ class PantallaJuego(tk.Frame):
             elif tasa < 70:
                 sugerencia = "📉  Tasa baja. Provoca un fallo y observa cómo responde el sistema."
             else:
-                sugerencia = "✅  Sistema estable. Envía más estudiantes para seguir probando."
+                sugerencia = "✅  Sistema estable. Cuando quieras, presiona 'Ver Resultados Finales'."
 
             self.lbl_sugerencia.configure(text=sugerencia)
 
@@ -519,6 +520,6 @@ class PantallaJuego(tk.Frame):
         self.log_text.see("end")
         self.log_text.configure(state="disabled")
 
-        # Detectar fin de juego en modo libre
-        if not self.sistema.gestor_misiones.activo and self.sistema.estado_juego != "EN_CURSO":
+        # Solo cierre automático si TODOS los servidores cayeron
+        if not self.sistema.gestor_misiones.activo and self.sistema.estado_juego == "DERROTA":
             self.after(800, self.al_finalizar)
