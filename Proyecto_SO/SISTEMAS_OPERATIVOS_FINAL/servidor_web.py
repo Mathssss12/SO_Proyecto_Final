@@ -1,6 +1,6 @@
 # ============================================================
 #  servidor_web.py
-#  Modela un servidor web con capacidad, carga y estados
+#  Modela un servidor web con capacidad, carga y estado
 # ============================================================
 
 from dataclasses import dataclass, field
@@ -14,10 +14,12 @@ class ServidorWeb:
     peticiones_actuales: int = 0
     estado: EstadoServidor = field(default=EstadoServidor.ACTIVO)
     peticiones_procesadas: int = 0
+    peso: int = 1
 
     def tiene_espacio(self) -> bool:
+        # Acepta ACTIVO y SATURADO, solo rechaza CAIDO
         return (
-            self.estado == EstadoServidor.ACTIVO and
+            self.estado != EstadoServidor.CAIDO and
             self.peticiones_actuales < self.capacidad_maxima
         )
 
@@ -56,5 +58,5 @@ class ServidorWeb:
         return (
             f"  Servidor #{self.id} | {self.estado.value:<18} | "
             f"Carga: {barra} {self.peticiones_actuales}/{self.capacidad_maxima} | "
-            f"Procesadas: {self.peticiones_procesadas}"
+            f"Procesadas: {self.peticiones_procesadas} | Peso: {self.peso}"
         )

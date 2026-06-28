@@ -9,6 +9,7 @@ from estados import AlgoritmoBalanceo
 from sistema_de_matricula import SistemaDeMatricula
 from pantalla_bienvenida import PantallaBienvenida
 from pantalla_config import PantallaConfiguracion
+from pantalla_capacidad import PantallaCapacidad
 from pantalla_juego import PantallaJuego
 from pantalla_resultados import PantallaResultados
 
@@ -22,6 +23,10 @@ class Aplicacion:
         self.root.configure(bg=COLOR_FONDO)
         self.sistema = None
         self._pantalla_actual = None
+
+        # Guardamos selecciones entre pantallas
+        self._num_servidores = 3
+        self._algoritmo      = AlgoritmoBalanceo.LEAST_CONNECTIONS
 
     def iniciar(self):
         self._mostrar_bienvenida()
@@ -39,20 +44,60 @@ class Aplicacion:
     def _rutear_modo(self, es_mision: bool):
         self._limpiar()
         if es_mision:
-            self.sistema = SistemaDeMatricula(2, 100, AlgoritmoBalanceo.MENOR_CARGA, modo_misiones=True)
-            self._pantalla_actual = PantallaJuego(self.root, self.sistema, self._mostrar_resultados)
+            # Tutorial: configuración fija óptima
+            self.sistema = SistemaDeMatricula(
+                num_servidores=3,
+                capacidad_por_servidor=1000,
+                algoritmo=AlgoritmoBalanceo.LEAST_CONNECTIONS,
+                modo_misiones=True
+            )
+            self._pantalla_actual = PantallaJuego(
+                self.root, self.sistema, self._mostrar_resultados
+            )
             self._pantalla_actual.pack(fill="both", expand=True)
         else:
-            self._pantalla_actual = PantallaConfiguracion(self.root, self._iniciar_libre)
-            self._pantalla_actual.pack(fill="both", expand=True)
+            self._mostrar_config()
 
-    def _iniciar_libre(self, num_servidores: int, capacidad: int, algoritmo: AlgoritmoBalanceo):
-        self.sistema = SistemaDeMatricula(num_servidores, capacidad, algoritmo, modo_misiones=False)
+    def _mostrar_config(self):
         self._limpiar()
-        self._pantalla_actual = PantallaJuego(self.root, self.sistema, self._mostrar_resultados)
+        self._pantalla_actual = PantallaConfiguracion(
+            self.root, self._recibir_config
+        )
+        self._pantalla_actual.pack(fill="both", expand=True)
+
+    def _recibir_config(self, num_servidores: int, algoritmo: AlgoritmoBalanceo):
+        # Guardamos y pasamos a la pantalla de capacidad
+        self._num_servidores = num_servidores
+        self._algoritmo      = algoritmo
+        self._mostrar_capacidad()
+
+    def _mostrar_capacidad(self):
+        self._limpiar()
+        self._pantalla_actual = PantallaCapacidad(
+            self.root,
+            num_servidores=self._num_servidores,
+            algoritmo=self._algoritmo,
+            al_confirmar=self._iniciar_libre,
+            al_volver=self._mostrar_config
+        )
+        self._pantalla_actual.pack(fill="both", expand=True)
+
+    def _iniciar_libre(self, capacidad: int):
+        self.sistema = SistemaDeMatricula(
+            self._num_servidores,
+            capacidad,
+            self._algoritmo,
+            modo_misiones=False
+        )
+        self._limpiar()
+        self._pantalla_actual = PantallaJuego(
+            self.root, self.sistema, self._mostrar_resultados
+        )
         self._pantalla_actual.pack(fill="both", expand=True)
 
     def _mostrar_resultados(self):
         self._limpiar()
-        self._pantalla_actual = PantallaResultados(self.root, self.sistema, self.root.quit)
+        self._pantalla_actual = PantallaResultados(
+            self.root, self.sistema, self.root.quit
+        )
         self._pantalla_actual.pack(fill="both", expand=True)

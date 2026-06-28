@@ -17,11 +17,34 @@ class GestorDeMisiones:
         self.activo = activo
         self.mision_actual = 1 if activo else 0
         self.textos = {
-            1: "💡 MISIÓN 1: Envía una ola de estudiantes para llenar los servidores.",
-            2: "💡 MISIÓN 2: Provoca un fallo en uno de tus servidores.",
-            3: "💡 MISIÓN 3: Repara el servidor caído para restaurar la red.",
-            4: "💡 MISIÓN 4: Despacha los estudiantes retenidos en la cola.",
-            5: "✅ ¡TUTORIAL COMPLETADO! Revisa tus Resultados Finales.",
+            1: (
+                "📌 PASO 1 de 4  —  SON LAS 8:00 AM\n"
+                "Miles de estudiantes quieren matricularse ahora mismo.\n"
+                "Presiona 'Enviar ola de estudiantes' para abrir el portal."
+            ),
+            2: (
+                "📌 PASO 2 de 4  —  EL SISTEMA ESTÁ BAJO PRESIÓN\n"
+                "Los servidores están recibiendo muchas peticiones.\n"
+                "En la vida real los sistemas fallan en este momento.\n"
+                "Presiona 'Provocar un fallo' para ver qué pasa."
+            ),
+            3: (
+                "📌 PASO 3 de 4  —  UN SERVIDOR CAYÓ\n"
+                "Uno de tus servidores dejó de funcionar.\n"
+                "Tienes que levantarlo antes de que colapse todo.\n"
+                "Presiona 'Reparar servidor caído' para restaurarlo."
+            ),
+            4: (
+                "📌 PASO 4 de 4  —  LIBERA ESPACIO Y ATIENDE LA COLA\n"
+                "Presiona 'Liberar espacio' para que los estudiantes\n"
+                "que terminaron dejen su lugar.\n"
+                "Luego presiona 'Atender cola de espera'."
+            ),
+            5: (
+                "✅  ¡TUTORIAL COMPLETADO!\n"
+                "Aprendiste cómo funciona una infraestructura de servidores.\n"
+                "Presiona 'Ver Resultados Finales' para ver tu puntuación."
+            ),
         }
         self.completados = set()
 
@@ -43,14 +66,23 @@ class GestorDeMisiones:
     def habilitado(self, paso: int) -> bool:
         if not self.activo:
             return True
+        # paso 99 = botón liberar, siempre habilitado
+        if paso == 99:
+            return True
         return self.mision_actual == paso or self.completado()
 
     def forzar_avance(self):
+        """Fuerza avanzar la misión actual aunque no se haya cumplido la condición normal."""
         if self.activo and not self.completado():
             self.mision_actual += 1
 
 
 class SistemaDeMatricula:
+    # ── Constantes del escenario real ─────────────────────────
+    TOTAL_ESTUDIANTES = 15_000
+    META_PORCENTAJE   = 60
+    META_MATRICULADOS = int(TOTAL_ESTUDIANTES * META_PORCENTAJE / 100)  # 9.000
+
     def __init__(
         self,
         num_servidores: int,
@@ -70,7 +102,21 @@ class SistemaDeMatricula:
         self.log_eventos: List[str]        = []
         self.ronda        = 0
         self.estado_juego = "EN_CURSO"
-        self.meta_estudiantes = 300
+        self.total_enviados = 0
+
+    # ── Propiedades ───────────────────────────────────────────
+
+    @property
+    def estudiantes_restantes(self) -> int:
+        return max(0, self.TOTAL_ESTUDIANTES - self.total_enviados)
+
+    @property
+    def porcentaje_matriculados(self) -> float:
+        return (self.balanceador.peticiones_redirigidas / self.TOTAL_ESTUDIANTES) * 100
+
+    @property
+    def meta_alcanzada(self) -> bool:
+        return self.balanceador.peticiones_redirigidas >= self.META_MATRICULADOS
 
     def registrar_evento(self, mensaje: str):
         self.log_eventos.append(f"  [Ronda {self.ronda}] {mensaje}")
@@ -81,7 +127,23 @@ class SistemaDeMatricula:
         if self.estado_juego != "EN_CURSO":
             return
         self.ronda += 1
-        self.registrar_evento(f"⚡ Llegan {len(estudiantes)} estudiantes al portal.")
+
+        if self.total_enviados + len(estudiantes) > self.TOTAL_ESTUDIANTES:
+            cantidad_permitida = self.TOTAL_ESTUDIANTES - self.total_enviados
+            estudiantes = estudiantes[:cantidad_permitida]
+            self.registrar_evento(
+                f"⚠️  Solo quedan {cantidad_permitida:,} estudiantes por enviar."
+            )
+
+        if not estudiantes:
+            self.registrar_evento("ℹ️  Todos los estudiantes ya fueron enviados al portal.")
+            return
+
+        self.total_enviados += len(estudiantes)
+        self.registrar_evento(
+            f"⚡ Ola de {len(estudiantes):,} estudiantes "
+            f"| Total enviados: {self.total_enviados:,}/{self.TOTAL_ESTUDIANTES:,}"
+        )
 
         for estudiante in estudiantes:
             estudiante.intentos += 1
@@ -151,10 +213,49 @@ class SistemaDeMatricula:
 
         self.cola_espera = aun_en_espera
         self.registrar_evento(
-            f"📤 Cola procesada: {procesados} atendidos, {len(self.cola_espera)} esperando."
+            f"📤 Cola procesada: {procesados:,} atendidos, "
+            f"{len(self.cola_espera):,} esperando."
         )
+
+        # Avanzar misión 4 siempre que se intente atender la cola
         self.gestor_misiones.avanzar(4)
+
+        # Seguridad: si la cola quedó vacía y misión sigue en 4, forzar avance
+        if not self.cola_espera and self.gestor_misiones.activo and self.gestor_misiones.mision_actual == 4:
+            self.gestor_misiones.forzar_avance()
+
         self.evaluar_condiciones()
+
+    def liberar_carga_servidores(self, cantidad_por_servidor: int = 80):
+        """
+        Simula que estudiantes terminan su matrícula y liberan espacio.
+        En la vida real esto ocurre naturalmente mientras el tiempo pasa.
+        """
+        self.ronda += 1
+        liberados_total = 0
+
+        for servidor in self.servidores:
+            if servidor.estado == EstadoServidor.CAIDO:
+                continue
+            liberados = min(cantidad_por_servidor, servidor.peticiones_actuales)
+            for _ in range(liberados):
+                servidor.procesar_peticion()
+            liberados_total += liberados
+
+        if liberados_total > 0:
+            self.registrar_evento(
+                f"🔄 {liberados_total:,} estudiantes completaron su matrícula "
+                f"y liberaron espacio en los servidores."
+            )
+        else:
+            self.registrar_evento(
+                "ℹ️  Los servidores ya estaban libres, no había carga que liberar."
+            )
+
+        # En tutorial: si después de liberar la cola está vacía, avanzar misión 4
+        if self.gestor_misiones.activo and self.gestor_misiones.mision_actual == 4:
+            if not self.cola_espera:
+                self.gestor_misiones.forzar_avance()
 
     # ── Motor de victoria/derrota ─────────────────────────────
 
@@ -166,6 +267,5 @@ class SistemaDeMatricula:
         activos = sum(1 for s in self.servidores if s.estado != EstadoServidor.CAIDO)
 
         # Solo derrota automática si todos los servidores caen
-        # La victoria la decide el usuario al presionar "Ver Resultados"
         if activos == 0:
             self.estado_juego = "DERROTA"

@@ -1,5 +1,5 @@
 # ============================================================
-#  enums.py
+#  estados.py
 #  Contiene todas las enumeraciones del sistema
 # ============================================================
 
@@ -13,9 +13,9 @@ class EstadoServidor(Enum):
 
 
 class AlgoritmoBalanceo(Enum):
-    ROUND_ROBIN  = "Round Robin"
-    PRIORIDAD    = "Por Prioridad"
-    MENOR_CARGA  = "Menor Carga Primero"
+    ROUND_ROBIN          = "Round Robin"
+    LEAST_CONNECTIONS    = "Least Connections"
+    WEIGHTED_ROUND_ROBIN = "Weighted Round Robin"
 
 
 class TipoFallo(Enum):
