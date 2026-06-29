@@ -1,6 +1,5 @@
 # ============================================================
 #  pantalla_capacidad.py
-#  Pantalla 2 de configuración: capacidad por servidor
 # ============================================================
 
 import tkinter as tk
@@ -25,8 +24,11 @@ def _descripcion_capacidad(valor: int) -> tuple:
     else:
         return "🚀  Muy rápido — podrás ganar en pocas olas.", COLOR_VERDE
 
-
+# Clase que representa la pantalla de configuración de capacidad de servidores,
+#  donde el usuario puede elegir cuántos estudiantes puede atender cada servidor al mismo tiempo.
 class PantallaCapacidad(tk.Frame):
+
+    # Inicializa la pantalla de capacidad con el contenedor padre, el número de servidores, el algoritmo de balanceo, y las funciones de callback al confirmar o volver.
     def __init__(self, parent, num_servidores: int, algoritmo, al_confirmar, al_volver):
         super().__init__(parent, bg=COLOR_FONDO)
         self.num_servidores = num_servidores
@@ -36,6 +38,7 @@ class PantallaCapacidad(tk.Frame):
         self.var_capacidad  = tk.IntVar(value=1000)
         self._construir()
 
+    # Construye la interfaz de la pantalla de capacidad, mostrando un slider para elegir la capacidad por servidor, una tabla de referencia y un resumen de la configuración actual.
     def _construir(self):
         tk.Label(
             self, text="⚙️  PASO 2 DE 2 — CAPACIDAD DE TUS SERVIDORES",
@@ -151,6 +154,7 @@ class PantallaCapacidad(tk.Frame):
             color_acento=COLOR_VERDE
         ).pack(side="left", padx=10)
 
+    # Actualiza la descripción y el resumen según el valor del slider.
     def _actualizar(self, val):
         v = int(float(val))
         desc, color = _descripcion_capacidad(v)
@@ -158,13 +162,13 @@ class PantallaCapacidad(tk.Frame):
         self.lbl_valor.configure(text=f"{v:,}", fg=color)
         self.lbl_desc.configure(text=desc, fg=color)
         self.lbl_resumen.configure(text=self._texto_resumen(v))
-
+    # Retorna un texto resumen de la configuración actual según la capacidad elegida.
     def _texto_resumen(self, capacidad: int) -> str:
         total = self.num_servidores * capacidad
         return (
             f"Con tu configuración actual: {self.num_servidores} servidor(es) "
             f"× {capacidad:,} estudiantes = {total:,} conexiones simultáneas posibles."
         )
-
+    # Confirma la selección de capacidad y llama a la función de callback correspondiente.
     def _confirmar(self):
         self.al_confirmar(self.var_capacidad.get())

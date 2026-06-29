@@ -1,6 +1,5 @@
 # ============================================================
 #  balanceador_de_carga.py
-#  Algoritmos reales de balanceo de carga
 #
 #  - Round Robin: turno rotativo equitativo
 #  - Least Connections: al servidor con menos conexiones activas
@@ -12,8 +11,9 @@ from estados import AlgoritmoBalanceo
 from estudiante import Estudiante
 from servidor_web import ServidorWeb
 
-
+#clase BalanceadorDeCarga que implementa los algoritmos de balanceo de carga para distribuir peticiones entre servidores web.
 class BalanceadorDeCarga:
+    # Inicializa el balanceador con un algoritmo específico y variables de seguimiento.
     def __init__(self, algoritmo: AlgoritmoBalanceo):
         self.algoritmo = algoritmo
         self.peticiones_redirigidas = 0
@@ -26,6 +26,7 @@ class BalanceadorDeCarga:
         self._wrr_indice  = 0
         self._wrr_conteo  = 0  # cuántas veces se ha usado el servidor actual en este ciclo
 
+        # Asignar una petición a un servidor disponible según el algoritmo seleccionado.
     def asignar(self, servidores: List[ServidorWeb], estudiante: Estudiante) -> Optional[ServidorWeb]:
         disponibles = [s for s in servidores if s.tiene_espacio()]
 

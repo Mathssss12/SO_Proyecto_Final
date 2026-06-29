@@ -20,8 +20,10 @@ from sistema_de_matricula import SistemaDeMatricula
 OLA_TUTORIAL    = 1_000
 SEGUNDOS_LIMITE = 30
 
-
+# Clase PantallaJuego que representa la pantalla principal del juego,
 class PantallaJuego(tk.Frame):
+
+    # Inicializa la pantalla del juego con el contenedor padre, el sistema de matrícula y la función de callback al finalizar.
     def __init__(self, parent, sistema: SistemaDeMatricula, al_finalizar):
         super().__init__(parent, bg=COLOR_FONDO)
         self.sistema      = sistema
@@ -38,6 +40,8 @@ class PantallaJuego(tk.Frame):
 
     # ── Construcción ──────────────────────────────────────────
 
+    # Construye la interfaz de la pantalla del juego, incluyendo cabecera,
+    #  paneles de servidores, métricas, acciones y registro de eventos.
     def _construir(self):
         cabecera = tk.Frame(self, bg=COLOR_PANEL)
         cabecera.pack(fill="x")
@@ -93,6 +97,8 @@ class PantallaJuego(tk.Frame):
         self._panel_acciones(der)
         self._panel_log(der)
 
+    # Construye el panel de contexto, mostrando información sobre el estado actual
+    #  del juego y un contador de tiempo para atender la cola.
     def _construir_panel_contexto(self):
         frame = tk.Frame(self, bg=COLOR_BOTON)
         frame.pack(fill="x", padx=10, pady=(4, 0))
@@ -126,6 +132,8 @@ class PantallaJuego(tk.Frame):
         )
         self.lbl_contador.pack(side="right")
 
+    # Construye la barra de progreso, mostrando el porcentaje de estudiantes matriculados 
+    # y la meta a alcanzar.
     def _construir_barra_progreso(self):
         frame = tk.Frame(self, bg=COLOR_PANEL)
         frame.pack(fill="x")
@@ -162,6 +170,7 @@ class PantallaJuego(tk.Frame):
 
     # ── Temporizador ──────────────────────────────────────────
 
+    # Inicia el contador de tiempo para atender la cola de espera, si no está activo.
     def _iniciar_contador(self):
         if self._contador_activo:
             return
@@ -169,6 +178,8 @@ class PantallaJuego(tk.Frame):
         self._contador_activo    = True
         self._tick_contador()
 
+    # Pausa el contador de tiempo, deteniendo la actualización y 
+    # reiniciando los segundos restantes.
     def _pausar_contador(self):
         self._contador_activo = False
         if self._job_contador:
@@ -179,6 +190,7 @@ class PantallaJuego(tk.Frame):
             self.lbl_contador.configure(text="")
             self.lbl_contador_desc.configure(text="")
 
+    # Actualiza el contador de tiempo, decrementando los segundos restantes y
     def _tick_contador(self):
         if not self._contador_activo:
             return
@@ -193,6 +205,8 @@ class PantallaJuego(tk.Frame):
         self._segundos_restantes -= 1
         self._job_contador = self.after(1000, self._tick_contador)
 
+    # Maneja la derrota por tiempo, pausando el contador,
+    #  cambiando el estado del juego a DERROTA,
     def _derrota_por_tiempo(self):
         self._pausar_contador()
         self.sistema.estado_juego = "DERROTA"
@@ -205,6 +219,7 @@ class PantallaJuego(tk.Frame):
 
     # ── Paneles ───────────────────────────────────────────────
 
+    # Construye el panel de servidores, mostrando el estado de cada servidor
     def _panel_servidores(self, parent):
         frame = tk.Frame(parent, bg=COLOR_PANEL)
         frame.pack(fill="x", pady=(0, 8))
@@ -216,6 +231,7 @@ class PantallaJuego(tk.Frame):
         self.frame_servidores_interno = tk.Frame(frame, bg=COLOR_PANEL)
         self.frame_servidores_interno.pack(fill="x", padx=10, pady=(0, 10))
 
+    # Construye el panel de métricas, mostrando información en tiempo real sobre
     def _panel_metricas(self, parent):
         frame = tk.Frame(parent, bg=COLOR_PANEL)
         frame.pack(fill="x", pady=(0, 8))
@@ -234,6 +250,7 @@ class PantallaJuego(tk.Frame):
         self.lbl_restantes    = self._metrica(grid, "Por enviar",   f"{self.sistema.TOTAL_ESTUDIANTES:,}", COLOR_ACENTO, 3)
         self.lbl_tasa         = self._metrica(grid, "% Meta",       "0%",  COLOR_TEXTO_SUAVE, 4)
 
+    # Construye el panel de contexto, mostrando información sobre el estado actual
     def _metrica(self, parent, etiqueta, valor, color, col):
         f = tk.Frame(parent, bg=COLOR_BOTON)
         f.grid(row=0, column=col, padx=4, pady=4, sticky="nsew")
@@ -243,6 +260,7 @@ class PantallaJuego(tk.Frame):
         tk.Label(f, text=etiqueta, font=FUENTE_PEQUEÑA, bg=COLOR_BOTON, fg=COLOR_TEXTO_SUAVE).pack(pady=(0, 8))
         return lbl
 
+    # Construye el panel de acciones, mostrando botones para enviar olas de estudiantes,
     def _panel_acciones(self, parent):
         frame = tk.Frame(parent, bg=COLOR_PANEL)
         frame.pack(fill="x", pady=(0, 8))
@@ -259,6 +277,7 @@ class PantallaJuego(tk.Frame):
         self.btn_cola    = self._boton_accion(frame, "Atender cola de espera",        "Atiende a los estudiantes que están esperando.", self._accion_cola,        COLOR_AMARILLO)
         self.btn_fin     = self._boton_accion(frame, "Ver Resultados Finales",        "Termina y ve tu calificación.",                  self.al_finalizar,        COLOR_TEXTO_SUAVE)
 
+    # Construye el panel de log, mostrando un registro de eventos del juego en tiempo real.
     def _boton_accion(self, parent, texto, tooltip, comando, color):
         f = tk.Frame(parent, bg=COLOR_BOTON)
         f.pack(fill="x", padx=10, pady=3)
@@ -270,6 +289,7 @@ class PantallaJuego(tk.Frame):
         ).pack(side="left", pady=6)
         return btn
 
+    # Construye el panel de log, mostrando un registro de eventos del juego en tiempo real.
     def _panel_log(self, parent):
         frame = tk.Frame(parent, bg=COLOR_PANEL)
         frame.pack(fill="both", expand=True)
@@ -287,6 +307,7 @@ class PantallaJuego(tk.Frame):
 
     # ── Ayuda ─────────────────────────────────────────────────
 
+    # Muestra un modal de ayuda con una guía rápida del juego, explicando las acciones disponibles y las reglas.
     def _mostrar_ayuda(self):
         self._destruir_modal()
         modal = PanelModalInterno(self, "❓  GUÍA RÁPIDA", COLOR_AMARILLO, width=660, height=620)
@@ -335,11 +356,13 @@ class PantallaJuego(tk.Frame):
 
     # ── Modales de acción ─────────────────────────────────────
 
+    # Cierra el modal activo si existe, destruyéndolo y liberando recursos.
     def _destruir_modal(self):
         if self.modal_activo:
             self.modal_activo.destroy()
             self.modal_activo = None
 
+    # Acción de enviar estudiantes, mostrando un modal para seleccionar la cantidad a enviar y procesando la ola de estudiantes.
     def _accion_estudiantes(self):
         self._destruir_modal()
 
@@ -422,6 +445,8 @@ class PantallaJuego(tk.Frame):
         BotonJuego(modal.cuerpo, "✅  ENVIAR", ejecutar, color_acento=COLOR_VERDE).pack(pady=5)
         BotonJuego(modal, "CANCELAR", self._destruir_modal, color_acento=COLOR_ROJO).pack(pady=(0, 10))
 
+    # Acción de provocar un fallo, mostrando un modal para 
+    # seleccionar el tipo de fallo y el servidor afectado, y procesando la simulación del fallo.
     def _accion_fallo(self):
         self._destruir_modal()
 
@@ -503,6 +528,7 @@ class PantallaJuego(tk.Frame):
         BotonJuego(modal.cuerpo, "💥  APLICAR FALLO", ejecutar, color_acento=COLOR_ROJO).pack(pady=5)
         BotonJuego(modal.cuerpo, "CANCELAR", self._destruir_modal, color_acento=COLOR_TEXTO_SUAVE).pack(pady=5)
 
+    # ── Reparar servidor caído ───────────────────────────────
     def _accion_reparar(self):
         self._destruir_modal()
         caidos = [s for s in self.sistema.servidores if s.estado == EstadoServidor.CAIDO]
@@ -554,6 +580,7 @@ class PantallaJuego(tk.Frame):
         BotonJuego(modal.cuerpo, "🔧  ENCENDER SERVIDOR", ejecutar, color_acento=COLOR_VERDE).pack(pady=10)
         BotonJuego(modal, "CANCELAR", self._destruir_modal, color_acento=COLOR_ROJO).pack(pady=(0, 10))
 
+    # ── Liberar espacio en servidores ─────────────────────────
     def _accion_liberar(self):
         self._destruir_modal()
 
@@ -589,6 +616,7 @@ class PantallaJuego(tk.Frame):
             self._pausar_contador()
         self._actualizar_vista()
 
+    # Acción de atender la cola de espera, mostrando un modal para seleccionar la cantidad de estudiantes a atender y procesando la atención de la cola.
     def _accion_cola(self):
         self._destruir_modal()
 
@@ -674,6 +702,7 @@ class PantallaJuego(tk.Frame):
 
     # ── Actualizar vista ──────────────────────────────────────
 
+    # Actualiza la vista del juego, mostrando el estado actual de los servidores, métricas y acciones disponibles.
     def _actualizar_vista(self):
         matriculados = self.sistema.balanceador.peticiones_redirigidas
         rechazados   = self.sistema.balanceador.peticiones_rechazadas

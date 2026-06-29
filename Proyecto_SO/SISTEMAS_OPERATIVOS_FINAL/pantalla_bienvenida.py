@@ -1,8 +1,9 @@
 # ============================================================
 #  pantalla_bienvenida.py
-#  Primera pantalla: historia y elección de modo
+#  Primera pantalla historia y elección de modo
 # ============================================================
 
+#importa tkinter para la interfaz gráfica y estilos y componentes personalizados.
 import tkinter as tk
 from estilos import (
     COLOR_FONDO, COLOR_PANEL, COLOR_ACENTO, COLOR_AMARILLO,
@@ -11,13 +12,16 @@ from estilos import (
 )
 from componentes import BotonJuego
 
-
+# Clase que representa la pantalla de bienvenida del juego, donde se muestra la historia y se permite al usuario elegir entre el modo guiado (tutorial) o el modo libre.
 class PantallaBienvenida(tk.Frame):
+
+    # Inicializa la pantalla de bienvenida con el contenedor padre y la función de callback al continuar.
     def __init__(self, parent, al_continuar):
         super().__init__(parent, bg=COLOR_FONDO)
         self.al_continuar = al_continuar
         self._construir()
 
+    # Construye la interfaz de la pantalla de bienvenida, mostrando la historia del juego y los botones para elegir el modo.
     def _construir(self):
         tk.Label(
             self, text="🎓 SIMULADOR DE MATRÍCULAS",

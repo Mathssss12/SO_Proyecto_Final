@@ -1,6 +1,6 @@
 # ============================================================
 #  pantalla_config.py
-#  Pantalla 1 de configuración: tamaño e infraestructura
+#  Pantalla 1 de configuración tamaño e infraestructura
 # ============================================================
 
 import tkinter as tk
@@ -35,15 +35,19 @@ INFRA_OPCIONES = {
     },
 }
 
-
+#class PantallaConfiguracion(tk.Frame):
 class PantallaConfiguracion(tk.Frame):
+    # Inicializa la pantalla de configuración con el contenedor padre y 
+    # la función de callback al continuar.
     def __init__(self, parent, al_continuar):
         super().__init__(parent, bg=COLOR_FONDO)
         self.al_continuar  = al_continuar
         self.var_infra     = tk.StringVar(value="media")
         self.var_algoritmo = tk.StringVar(value="2")
         self._construir()
-
+    
+    # Construye la interfaz de la pantalla de configuración, 
+    # mostrando opciones para elegir el tamaño del sistema y el algoritmo de balanceo.
     def _construir(self):
         tk.Label(
             self, text="⚙️  PASO 1 DE 2 — CONFIGURA TU INFRAESTRUCTURA",
@@ -72,6 +76,8 @@ class PantallaConfiguracion(tk.Frame):
             comando=self._continuar, color_acento=COLOR_VERDE
         ).pack(pady=24)
 
+    # Construye el panel de opciones de infraestructura,
+    #  mostrando las diferentes configuraciones disponibles y sus descripciones.
     def _panel_infra(self, parent):
         panel = tk.Frame(parent, bg=COLOR_PANEL)
         panel.pack(fill="both", expand=True)
@@ -113,6 +119,7 @@ class PantallaConfiguracion(tk.Frame):
                 justify="left", padx=30
             ).pack(anchor="w", pady=(2, 8))
 
+    # Construye el panel de opciones de algoritmo de balanceo,
     def _panel_algoritmo(self, parent):
         panel = tk.Frame(parent, bg=COLOR_PANEL)
         panel.pack(fill="both", expand=True)
@@ -159,6 +166,8 @@ class PantallaConfiguracion(tk.Frame):
                 justify="left", padx=30
             ).pack(anchor="w", pady=(2, 8))
 
+    # Confirma la selección de infraestructura y algoritmo, y
+    #  llama a la función de callback correspondiente.
     def _continuar(self):
         infra  = INFRA_OPCIONES[self.var_infra.get()]
         alg_map = {

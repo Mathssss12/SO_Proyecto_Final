@@ -11,14 +11,19 @@ from estilos import (
 )
 from componentes import BotonJuego
 
-
+#Clase que representa la pantalla de felicitaciones al completar el tutorial del simulador de matrículas.
 class PantallaFelicitaciones(tk.Frame):
+
+    # Inicializa la pantalla de felicitaciones con el contenedor padre 
+    # y las funciones de callback para ver resultados o volver al menú.
     def __init__(self, parent, al_resultados, al_menu):
         super().__init__(parent, bg=COLOR_FONDO)
         self.al_resultados = al_resultados
         self.al_menu       = al_menu
         self._construir()
 
+    # Construye la interfaz de la pantalla de felicitaciones,
+    #  mostrando un mensaje de éxito, lo aprendido en el tutorial y opciones para ver la puntuación o volver al menú.
     def _construir(self):
         tk.Frame(self, bg=COLOR_VERDE, height=4).pack(fill="x")
 

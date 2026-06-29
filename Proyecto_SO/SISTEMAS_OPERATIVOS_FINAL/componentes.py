@@ -1,6 +1,5 @@
 # ============================================================
 #  componentes.py
-#  Widgets reutilizables: BotonJuego y PanelModalInterno
 # ============================================================
 
 import tkinter as tk
@@ -9,8 +8,10 @@ from estilos import (
     COLOR_PANEL, COLOR_FONDO, FUENTE_SUBTIT
 )
 
-
+#Clase BotonJuego que representa un botón estilizado para el juego.
 class BotonJuego(tk.Button):
+
+    # Inicializa el botón con texto, comando y colores personalizados.
     def __init__(self, parent, texto, comando, color_acento=None, **kwargs):
         self.color_acento = color_acento or COLOR_ACENTO
         super().__init__(
@@ -24,8 +25,10 @@ class BotonJuego(tk.Button):
         self.bind("<Enter>", lambda e: self.configure(bg=COLOR_BOTON_HOVER) if self['state'] != 'disabled' else None)
         self.bind("<Leave>", lambda e: self.configure(bg=COLOR_BOTON) if self['state'] != 'disabled' else None)
 
-
+#clase PanelModalInterno que representa un panel modal interno con cabecera y cuerpo.
 class PanelModalInterno(tk.Frame):
+
+    # Inicializa el panel con un título, color de borde y dimensiones específicas.
     def __init__(self, parent, titulo: str, color_borde=COLOR_ACENTO, width=550, height=450):
         super().__init__(parent, bg=COLOR_FONDO, bd=2, relief="solid", highlightbackground=color_borde)
         self.place(relx=0.5, rely=0.5, anchor="center", width=width, height=height)

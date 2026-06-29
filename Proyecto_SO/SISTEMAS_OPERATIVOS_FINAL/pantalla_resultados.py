@@ -13,8 +13,12 @@ from componentes import BotonJuego
 from estados import EstadoServidor
 from sistema_de_matricula import SistemaDeMatricula
 
-
+#Clase que representa la pantalla de resultados finales del simulador de matrículas, 
+# mostrando la calificación obtenida, estadísticas y retroalimentación.
 class PantallaResultados(tk.Frame):
+
+    # Inicializa la pantalla de resultados con el contenedor padre, 
+    # el sistema de matrícula y las funciones de callback para salir o volver al menú.
     def __init__(self, parent, sistema: SistemaDeMatricula, al_salir, al_menu):
         super().__init__(parent, bg=COLOR_FONDO)
         self.sistema  = sistema
@@ -22,6 +26,8 @@ class PantallaResultados(tk.Frame):
         self.al_menu  = al_menu
         self._construir()
 
+    # Construye la interfaz de la pantalla de resultados,
+    #  mostrando la calificación final, estadísticas del juego y retroalimentación sobre el desempeño.
     def _construir(self):
         redir    = self.sistema.balanceador.peticiones_redirigidas
         rechaz   = self.sistema.balanceador.peticiones_rechazadas
@@ -149,6 +155,7 @@ class PantallaResultados(tk.Frame):
             self.al_salir, color_acento=COLOR_TEXTO_SUAVE
         ).pack(side="left", padx=20)
 
+    # Genera conclusiones y retroalimentación basada en el desempeño del jugador,
     def _generar_conclusiones(self, tasa, caidos, rechazados, meta_pct):
         conclusiones = []
 
