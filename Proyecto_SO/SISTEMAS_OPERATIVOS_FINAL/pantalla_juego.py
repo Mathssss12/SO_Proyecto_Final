@@ -17,8 +17,8 @@ from estados import EstadoServidor, TipoFallo
 from estudiante import Estudiante
 from sistema_de_matricula import SistemaDeMatricula
 
-OLA_TUTORIAL      = 1_000
-SEGUNDOS_LIMITE   = 30   # segundos antes de derrota por cola sin atender
+OLA_TUTORIAL    = 1_000
+SEGUNDOS_LIMITE = 30
 
 
 class PantallaJuego(tk.Frame):
@@ -29,9 +29,8 @@ class PantallaJuego(tk.Frame):
         self.contador_id  = 1
         self.modal_activo = None
 
-        # Temporizador de cola
         self._segundos_restantes = SEGUNDOS_LIMITE
-        self._job_contador       = None   # referencia al after() activo
+        self._job_contador       = None
         self._contador_activo    = False
 
         self._construir()
@@ -95,7 +94,6 @@ class PantallaJuego(tk.Frame):
         self._panel_log(der)
 
     def _construir_panel_contexto(self):
-        """Panel superior con contexto + contador de cola."""
         frame = tk.Frame(self, bg=COLOR_BOTON)
         frame.pack(fill="x", padx=10, pady=(4, 0))
 
@@ -112,25 +110,21 @@ class PantallaJuego(tk.Frame):
         )
         self.lbl_contexto.pack(side="left", padx=10)
 
-        # Contador de cola (derecha, oculto por defecto)
         self.frame_contador = tk.Frame(frame, bg=COLOR_BOTON)
         self.frame_contador.pack(side="right", padx=10)
 
+        self.lbl_contador_desc = tk.Label(
+            self.frame_contador, text="",
+            font=FUENTE_PEQUEÑA, bg=COLOR_BOTON, fg=COLOR_TEXTO_SUAVE
+        )
+        self.lbl_contador_desc.pack(side="right", padx=(0, 6))
+
         self.lbl_contador = tk.Label(
-            self.frame_contador,
-            text="",
+            self.frame_contador, text="",
             font=("Courier New", 14, "bold"),
             bg=COLOR_BOTON, fg=COLOR_ROJO
         )
         self.lbl_contador.pack(side="right")
-
-        self.lbl_contador_desc = tk.Label(
-            self.frame_contador,
-            text="",
-            font=FUENTE_PEQUEÑA,
-            bg=COLOR_BOTON, fg=COLOR_TEXTO_SUAVE
-        )
-        self.lbl_contador_desc.pack(side="right", padx=(0, 6))
 
     def _construir_barra_progreso(self):
         frame = tk.Frame(self, bg=COLOR_PANEL)
@@ -166,59 +160,44 @@ class PantallaJuego(tk.Frame):
 
         tk.Frame(frame, bg=COLOR_BORDE, height=1).pack(fill="x")
 
-    # ── Temporizador de cola ──────────────────────────────────
+    # ── Temporizador ──────────────────────────────────────────
 
     def _iniciar_contador(self):
-        """Inicia o reinicia el contador de 30 segundos."""
         if self._contador_activo:
-            return  # ya está corriendo
-
+            return
         self._segundos_restantes = SEGUNDOS_LIMITE
         self._contador_activo    = True
         self._tick_contador()
 
     def _pausar_contador(self):
-        """Detiene el contador (cola atendida)."""
         self._contador_activo = False
         if self._job_contador:
             self.after_cancel(self._job_contador)
             self._job_contador = None
         self._segundos_restantes = SEGUNDOS_LIMITE
-
-        # Ocultar el contador visualmente
         if hasattr(self, "lbl_contador"):
             self.lbl_contador.configure(text="")
             self.lbl_contador_desc.configure(text="")
 
     def _tick_contador(self):
-        """Tick cada segundo del contador."""
         if not self._contador_activo:
             return
-
-        # Actualizar visual
-        s = self._segundos_restantes
+        s     = self._segundos_restantes
         color = COLOR_VERDE if s > 20 else (COLOR_AMARILLO if s > 10 else COLOR_ROJO)
-
         if hasattr(self, "lbl_contador"):
             self.lbl_contador.configure(text=f"⏱ {s}s", fg=color)
-            self.lbl_contador_desc.configure(
-                text="para atender la cola →",
-                fg=COLOR_TEXTO_SUAVE
-            )
-
+            self.lbl_contador_desc.configure(text="para atender la cola →")
         if self._segundos_restantes <= 0:
             self._derrota_por_tiempo()
             return
-
         self._segundos_restantes -= 1
         self._job_contador = self.after(1000, self._tick_contador)
 
     def _derrota_por_tiempo(self):
-        """El jugador perdió por no atender la cola a tiempo."""
         self._pausar_contador()
         self.sistema.estado_juego = "DERROTA"
         self.sistema.registrar_evento(
-            "💀 DERROTA: La cola de espera no fue atendida a tiempo. "
+            "💀 DERROTA: La cola no fue atendida a tiempo. "
             "Los estudiantes abandonaron el portal."
         )
         self._actualizar_vista()
@@ -274,11 +253,11 @@ class PantallaJuego(tk.Frame):
         ).pack()
 
         self.btn_ola     = self._boton_accion(frame, "Enviar ola de estudiantes",    "Abre el portal para que lleguen estudiantes.",    self._accion_estudiantes, COLOR_ACENTO)
-        self.btn_fallo   = self._boton_accion(frame, "Provocar un fallo",             "Simula que un servidor deja de funcionar.",       self._accion_fallo,       COLOR_ROJO)
-        self.btn_rep     = self._boton_accion(frame, "Reparar servidor caído",        "Vuelve a encender un servidor que se apagó.",     self._accion_reparar,     COLOR_VERDE)
-        self.btn_liberar = self._boton_accion(frame, "Liberar espacio en servidores", "Los estudiantes que terminaron dejan su lugar.",  self._accion_liberar,     COLOR_VERDE)
-        self.btn_cola    = self._boton_accion(frame, "Atender cola de espera",        "Atiende a los estudiantes que están esperando.",  self._accion_cola,        COLOR_AMARILLO)
-        self.btn_fin     = self._boton_accion(frame, "Ver Resultados Finales",        "Termina y ve tu calificación.",                   self.al_finalizar,        COLOR_TEXTO_SUAVE)
+        self.btn_fallo   = self._boton_accion(frame, "Provocar un fallo  (opcional)", "Simula que un servidor deja de funcionar.",      self._accion_fallo,       COLOR_ROJO)
+        self.btn_rep     = self._boton_accion(frame, "Reparar servidor caído",        "Vuelve a encender un servidor que se apagó.",    self._accion_reparar,     COLOR_VERDE)
+        self.btn_liberar = self._boton_accion(frame, "Liberar espacio en servidores", "Los estudiantes que terminaron dejan su lugar.", self._accion_liberar,     COLOR_VERDE)
+        self.btn_cola    = self._boton_accion(frame, "Atender cola de espera",        "Atiende a los estudiantes que están esperando.", self._accion_cola,        COLOR_AMARILLO)
+        self.btn_fin     = self._boton_accion(frame, "Ver Resultados Finales",        "Termina y ve tu calificación.",                  self.al_finalizar,        COLOR_TEXTO_SUAVE)
 
     def _boton_accion(self, parent, texto, tooltip, comando, color):
         f = tk.Frame(parent, bg=COLOR_BOTON)
@@ -329,22 +308,21 @@ class PantallaJuego(tk.Frame):
             "ENVIAR OLA DE ESTUDIANTES\n"
             "→ Simula que llegan estudiantes al portal.\n"
             "→ Hacé esto varias veces para cubrir los 15.000.\n\n"
-            "PROVOCAR UN FALLO\n"
-            "→ Simula que un servidor se cae.\n"
-            "→ Si tenés varios servidores, los otros siguen funcionando.\n\n"
-            "REPARAR SERVIDOR CAÍDO\n"
-            "→ Volvé a encender el servidor que se cayó.\n\n"
             "LIBERAR ESPACIO EN SERVIDORES\n"
             "→ Los estudiantes que terminaron su matrícula se van.\n"
-            "→ Usá esto cuando los servidores estén saturados.\n\n"
+            "→ Usá esto cuando los servidores estén ocupados.\n\n"
             "ATENDER COLA DE ESPERA\n"
             "→ Cuando los servidores tienen espacio libre,\n"
             "  los estudiantes de la cola pueden entrar.\n"
             "→ Usá 'Liberar espacio' primero si están saturados.\n\n"
+            "PROVOCAR UN FALLO  (opcional)\n"
+            "→ Simula que un servidor se cae.\n"
+            "→ Si tenés varios servidores, los otros siguen.\n"
+            "→ Podés repararlo con 'Reparar servidor caído'.\n\n"
             "─────────────────────────────────────────\n\n"
-            "⚠️  ADVERTENCIA: Si hay estudiantes en cola y no los\n"
-            "atendés en 30 segundos, perderás automáticamente.\n"
-            "El ciclo correcto es:\n"
+            "⚠️  MODO LIBRE: Si hay cola sin atender más de\n"
+            "30 segundos, perderás automáticamente.\n\n"
+            "El ciclo ganador es:\n"
             "Enviar ola → Liberar espacio → Atender cola → repetir."
         )
         area = tk.Text(
@@ -425,9 +403,8 @@ class PantallaJuego(tk.Frame):
 
         tk.Label(
             modal.cuerpo,
-            text="💡  Si la cola crece mucho, liberá espacio primero\n"
-                 "     y luego atendelá antes de enviar más.\n"
-                 "⚠️  Si hay cola sin atender, tenés 30 segundos antes de perder.",
+            text="💡  Si la cola crece mucho, liberá espacio primero.\n"
+                 "⚠️  Tenés 30 segundos para atender la cola antes de perder.",
             font=FUENTE_PEQUEÑA, bg=COLOR_FONDO, fg=COLOR_TEXTO_SUAVE, justify="center"
         ).pack(pady=4)
 
@@ -449,6 +426,7 @@ class PantallaJuego(tk.Frame):
         self._destruir_modal()
 
         if self.sistema.gestor_misiones.activo:
+            # Tutorial: fallo automático sin modal, siempre disponible
             self.sistema.simular_fallo(TipoFallo.HARDWARE)
             self._actualizar_vista()
             return
@@ -459,7 +437,7 @@ class PantallaJuego(tk.Frame):
         tk.Label(
             modal.cuerpo,
             text="En la vida real los servidores pueden fallar\n"
-                 "por distintas razones. Elige qué tipo de fallo querés simular:",
+                 "por distintas razones. Elige qué tipo querés simular:",
             font=FUENTE_NORMAL, bg=COLOR_FONDO, fg=COLOR_TEXTO, justify="center"
         ).pack(pady=(0, 15))
 
@@ -474,10 +452,10 @@ class PantallaJuego(tk.Frame):
         tk.Label(f_izq, text="Tipo de fallo:", font=FUENTE_SUBTIT,
                  bg=COLOR_FONDO, fg=COLOR_ROJO).pack(anchor="w", pady=(0, 8))
         for val, txt, desc in [
-            ("1", "Sobrecarga",  "Demasiadas peticiones a la vez"),
-            ("2", "Hardware",    "El servidor se apagó físicamente"),
-            ("3", "Software",    "Un programa del servidor falló"),
-            ("4", "DDoS",        "Ataque externo al sistema"),
+            ("1", "Sobrecarga",  "Demasiadas peticiones"),
+            ("2", "Hardware",    "Servidor apagado físicamente"),
+            ("3", "Software",    "Programa del servidor falló"),
+            ("4", "DDoS",        "Ataque externo"),
         ]:
             f = tk.Frame(f_izq, bg=COLOR_FONDO)
             f.pack(fill="x", pady=2)
@@ -495,7 +473,7 @@ class PantallaJuego(tk.Frame):
         tk.Label(f_der, text="¿En qué servidor?", font=FUENTE_SUBTIT,
                  bg=COLOR_FONDO, fg=COLOR_ROJO).pack(anchor="w", pady=(0, 8))
         tk.Radiobutton(
-            f_der, text="Aleatorio (el juego decide)",
+            f_der, text="Aleatorio",
             variable=var_srv, value="0",
             font=FUENTE_NORMAL, bg=COLOR_FONDO, fg=COLOR_TEXTO,
             selectcolor=COLOR_PANEL, activebackground=COLOR_FONDO,
@@ -537,12 +515,11 @@ class PantallaJuego(tk.Frame):
                 text="Todos tus servidores están funcionando.\nNo hay nada que reparar ahora mismo.",
                 font=FUENTE_NORMAL, bg=COLOR_FONDO, fg=COLOR_TEXTO, justify="center"
             ).pack(pady=10)
-            if not self.sistema.gestor_misiones.activo:
-                tk.Label(
-                    modal.cuerpo,
-                    text="💡 Si querés practicar, provocá un fallo primero.",
-                    font=FUENTE_PEQUEÑA, bg=COLOR_FONDO, fg=COLOR_TEXTO_SUAVE, justify="center"
-                ).pack(pady=6)
+            tk.Label(
+                modal.cuerpo,
+                text="💡 Si querés practicar, provocá un fallo primero.",
+                font=FUENTE_PEQUEÑA, bg=COLOR_FONDO, fg=COLOR_TEXTO_SUAVE, justify="center"
+            ).pack(pady=6)
             BotonJuego(modal, "ENTENDIDO", self._destruir_modal, color_acento=COLOR_VERDE).pack(pady=10)
             return
 
@@ -582,8 +559,6 @@ class PantallaJuego(tk.Frame):
 
         if self.sistema.gestor_misiones.activo:
             self.sistema.liberar_carga_servidores(cantidad_por_servidor=100)
-            if not self.sistema.cola_espera and self.sistema.gestor_misiones.mision_actual == 4:
-                self.sistema.gestor_misiones.avanzar(4)
             self._actualizar_vista()
             return
 
@@ -610,9 +585,6 @@ class PantallaJuego(tk.Frame):
             return
 
         self.sistema.liberar_carga_servidores(cantidad_por_servidor=80)
-
-        # Si después de liberar hay cola, el contador sigue corriendo
-        # Si no hay cola, pausar contador
         if not self.sistema.cola_espera:
             self._pausar_contador()
         self._actualizar_vista()
@@ -621,9 +593,8 @@ class PantallaJuego(tk.Frame):
         self._destruir_modal()
 
         if not self.sistema.cola_espera:
-            # Tutorial con cola vacía: avanzar misión de todas formas
-            if self.sistema.gestor_misiones.activo and self.sistema.gestor_misiones.mision_actual == 4:
-                self.sistema.gestor_misiones.avanzar(4)
+            if self.sistema.gestor_misiones.activo and self.sistema.gestor_misiones.mision_actual == 2:
+                self.sistema.gestor_misiones.registrar_atendio_cola()
                 self._actualizar_vista()
                 return
 
@@ -636,7 +607,7 @@ class PantallaJuego(tk.Frame):
             ).pack(pady=10)
             tk.Label(
                 modal.cuerpo,
-                text="💡 Enviá más estudiantes para continuar la simulación.",
+                text="💡 Enviá más estudiantes para continuar.",
                 font=FUENTE_PEQUEÑA, bg=COLOR_FONDO, fg=COLOR_TEXTO_SUAVE, justify="center"
             ).pack(pady=6)
             BotonJuego(modal, "VOLVER", self._destruir_modal, color_acento=COLOR_VERDE).pack(pady=10)
@@ -646,23 +617,17 @@ class PantallaJuego(tk.Frame):
 
         if self.sistema.gestor_misiones.activo:
             self.sistema.procesar_cola_espera(total)
-            if self.sistema.gestor_misiones.completado():
-                self.sistema.estado_juego = "VICTORIA"
             self._actualizar_vista()
             return
 
-        # Verificar si los servidores tienen espacio antes de atender
-        servidores_con_espacio = any(
-            s.tiene_espacio() for s in self.sistema.servidores
-        )
+        servidores_con_espacio = any(s.tiene_espacio() for s in self.sistema.servidores)
 
         modal = PanelModalInterno(self, "⏳  ATENDER COLA DE ESPERA", COLOR_AMARILLO, width=500, height=420)
         self.modal_activo = modal
 
         tk.Label(
             modal.cuerpo,
-            text=f"Hay {total:,} estudiantes esperando ser atendidos.\n"
-                 f"¿Cuántos querés atender ahora?",
+            text=f"Hay {total:,} estudiantes esperando.\n¿Cuántos querés atender ahora?",
             font=FUENTE_NORMAL, bg=COLOR_FONDO, fg=COLOR_TEXTO
         ).pack(pady=10)
 
@@ -670,11 +635,10 @@ class PantallaJuego(tk.Frame):
             tk.Label(
                 modal.cuerpo,
                 text="⚠️  Tus servidores están llenos.\n"
-                     "Primero usá 'Liberar espacio' para hacer lugar\n"
-                     "y luego volvé a atender la cola.",
+                     "Primero usá 'Liberar espacio' y luego volvé aquí.",
                 font=FUENTE_SUBTIT, bg=COLOR_FONDO, fg=COLOR_ROJO, justify="center"
             ).pack(pady=10)
-            BotonJuego(modal, "ENTENDIDO — IR A LIBERAR", self._destruir_modal, color_acento=COLOR_AMARILLO).pack(pady=10)
+            BotonJuego(modal, "ENTENDIDO", self._destruir_modal, color_acento=COLOR_AMARILLO).pack(pady=10)
             return
 
         var_cant = tk.IntVar(value=min(500, total))
@@ -694,14 +658,12 @@ class PantallaJuego(tk.Frame):
 
         tk.Label(
             modal.cuerpo,
-            text="💡 Podés atender de a poco o todos a la vez.\n"
-                 "   Los que no entren quedan esperando.",
+            text="💡 Podés atender de a poco o todos a la vez.",
             font=FUENTE_PEQUEÑA, bg=COLOR_FONDO, fg=COLOR_TEXTO_SUAVE, justify="center"
         ).pack(pady=4)
 
         def ejecutar():
             self.sistema.procesar_cola_espera(var_cant.get())
-            # Si la cola quedó vacía, pausar el contador
             if not self.sistema.cola_espera:
                 self._pausar_contador()
             self._actualizar_vista()
@@ -723,22 +685,34 @@ class PantallaJuego(tk.Frame):
         # ── Modo guiado ───────────────────────────────────────
         if self.sistema.gestor_misiones.activo:
             self.lbl_mision.configure(text=self.sistema.gestor_misiones.instruccion())
-            self.btn_ola.configure(    state="normal" if self.sistema.gestor_misiones.habilitado(1) else "disabled")
-            self.btn_fallo.configure(  state="normal" if self.sistema.gestor_misiones.habilitado(2) else "disabled")
-            self.btn_rep.configure(    state="normal" if self.sistema.gestor_misiones.habilitado(3) else "disabled")
-            self.btn_liberar.configure(state="normal")
-            self.btn_cola.configure(   state="normal" if self.sistema.gestor_misiones.habilitado(4) else "disabled")
-            self.btn_fin.configure(    state="normal" if self.sistema.gestor_misiones.completado()  else "disabled")
+
+            # Paso 1: solo enviar ola
+            self.btn_ola.configure(
+                state="normal" if self.sistema.gestor_misiones.habilitado(1) else "disabled"
+            )
+            # Fallo y reparar: siempre disponibles (opcionales)
+            self.btn_fallo.configure(state="normal")
+            self.btn_rep.configure(state="normal")
+            # Liberar: desde paso 2
+            self.btn_liberar.configure(
+                state="normal" if self.sistema.gestor_misiones.habilitado(2) else "disabled"
+            )
+            # Cola: desde paso 2
+            self.btn_cola.configure(
+                state="normal" if self.sistema.gestor_misiones.habilitado(3) else "disabled"
+            )
+            # Resultados: desde paso 3 (completado)
+            self.btn_fin.configure(
+                state="normal" if self.sistema.gestor_misiones.habilitado(99) else "disabled"
+            )
 
         # ── Modo libre ────────────────────────────────────────
         else:
-            # Gestión del contador de cola
             if self.sistema.cola_espera and self.sistema.estado_juego == "EN_CURSO":
                 self._iniciar_contador()
             elif not self.sistema.cola_espera:
                 self._pausar_contador()
 
-            # Sugerencia y contexto dinámicos
             if self.sistema.total_enviados == 0:
                 sugerencia = "👆 Comienza enviando una ola de estudiantes."
                 contexto   = "El sistema está listo. Enviá estudiantes para comenzar."
@@ -752,20 +726,18 @@ class PantallaJuego(tk.Frame):
                 sugerencia = "🔄 Servidores saturados con cola. ¡Liberá espacio AHORA!"
                 contexto   = (
                     f"Servidores llenos + {len(self.sistema.cola_espera):,} en cola. "
-                    f"Primero liberá espacio, luego atendelós. "
-                    f"⚠️  Tenés {self._segundos_restantes}s antes de perder."
+                    f"Liberá espacio primero. ⚠️  {self._segundos_restantes}s para actuar."
                 )
             elif self.sistema.cola_espera:
                 sugerencia = f"⏳ {len(self.sistema.cola_espera):,} esperan. ¡Atendelós ya!"
                 contexto   = (
-                    f"Hay espacio en los servidores. "
-                    f"Atendelós ahora. "
-                    f"⚠️  Tenés {self._segundos_restantes}s antes de perder."
+                    f"Hay espacio libre. Atendelós ahora. "
+                    f"⚠️  {self._segundos_restantes}s antes de perder."
                 )
             elif restantes > 0:
                 sugerencia = f"📨 Quedan {restantes:,} estudiantes por enviar."
                 contexto   = (
-                    f"Todo funciona bien. Atendiste {matriculados:,} estudiantes. "
+                    f"Todo funciona bien. Atendiste {matriculados:,}. "
                     f"Quedan {restantes:,} por enviar."
                 )
             elif pct_meta >= self.sistema.META_PORCENTAJE:
@@ -789,7 +761,6 @@ class PantallaJuego(tk.Frame):
         for srv in self.sistema.servidores:
             f = tk.Frame(self.frame_servidores_interno, bg=COLOR_BOTON)
             f.pack(fill="x", pady=3)
-
             color_st = (
                 COLOR_VERDE    if srv.estado == EstadoServidor.ACTIVO   else
                 COLOR_AMARILLO if srv.estado == EstadoServidor.SATURADO else
@@ -834,7 +805,7 @@ class PantallaJuego(tk.Frame):
         self.log_text.see("end")
         self.log_text.configure(state="disabled")
 
-        # ── Cierre automático solo si todos cayeron o derrota por tiempo ──
+        # ── Cierre automático solo en derrota modo libre ──────
         if not self.sistema.gestor_misiones.activo and self.sistema.estado_juego == "DERROTA":
             self._pausar_contador()
             self.after(800, self.al_finalizar)
@@ -844,10 +815,8 @@ class PantallaJuego(tk.Frame):
         ancho_total = self.barra_fondo.winfo_width()
         if ancho_total <= 1:
             return
-
         pct   = min(matriculados / self.sistema.TOTAL_ESTUDIANTES, 1.0)
         ancho = int(ancho_total * pct)
-
         color_barra = (
             COLOR_VERDE    if pct >= self.sistema.META_PORCENTAJE / 100 else
             COLOR_ACENTO   if pct >= 0.4 else

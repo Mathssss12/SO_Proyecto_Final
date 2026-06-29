@@ -11,6 +11,7 @@ from pantalla_bienvenida import PantallaBienvenida
 from pantalla_config import PantallaConfiguracion
 from pantalla_capacidad import PantallaCapacidad
 from pantalla_juego import PantallaJuego
+from pantalla_felicitaciones import PantallaFelicitaciones
 from pantalla_resultados import PantallaResultados
 
 
@@ -23,10 +24,8 @@ class Aplicacion:
         self.root.configure(bg=COLOR_FONDO)
         self.sistema = None
         self._pantalla_actual = None
-
-        # Guardamos selecciones entre pantallas
-        self._num_servidores = 3
-        self._algoritmo      = AlgoritmoBalanceo.LEAST_CONNECTIONS
+        self._num_servidores  = 3
+        self._algoritmo       = AlgoritmoBalanceo.LEAST_CONNECTIONS
 
     def iniciar(self):
         self._mostrar_bienvenida()
@@ -44,7 +43,6 @@ class Aplicacion:
     def _rutear_modo(self, es_mision: bool):
         self._limpiar()
         if es_mision:
-            # Tutorial: configuración fija óptima
             self.sistema = SistemaDeMatricula(
                 num_servidores=3,
                 capacidad_por_servidor=1000,
@@ -52,7 +50,7 @@ class Aplicacion:
                 modo_misiones=True
             )
             self._pantalla_actual = PantallaJuego(
-                self.root, self.sistema, self._mostrar_resultados
+                self.root, self.sistema, self._mostrar_felicitaciones
             )
             self._pantalla_actual.pack(fill="both", expand=True)
         else:
@@ -66,7 +64,6 @@ class Aplicacion:
         self._pantalla_actual.pack(fill="both", expand=True)
 
     def _recibir_config(self, num_servidores: int, algoritmo: AlgoritmoBalanceo):
-        # Guardamos y pasamos a la pantalla de capacidad
         self._num_servidores = num_servidores
         self._algoritmo      = algoritmo
         self._mostrar_capacidad()
@@ -84,10 +81,7 @@ class Aplicacion:
 
     def _iniciar_libre(self, capacidad: int):
         self.sistema = SistemaDeMatricula(
-            self._num_servidores,
-            capacidad,
-            self._algoritmo,
-            modo_misiones=False
+            self._num_servidores, capacidad, self._algoritmo, modo_misiones=False
         )
         self._limpiar()
         self._pantalla_actual = PantallaJuego(
@@ -95,9 +89,23 @@ class Aplicacion:
         )
         self._pantalla_actual.pack(fill="both", expand=True)
 
+    def _mostrar_felicitaciones(self):
+        """Solo para el tutorial: pantalla intermedia antes de resultados."""
+        self._limpiar()
+        self.sistema.estado_juego = "VICTORIA"
+        self._pantalla_actual = PantallaFelicitaciones(
+            self.root,
+            al_resultados=self._mostrar_resultados,
+            al_menu=self._mostrar_bienvenida
+        )
+        self._pantalla_actual.pack(fill="both", expand=True)
+
     def _mostrar_resultados(self):
         self._limpiar()
         self._pantalla_actual = PantallaResultados(
-            self.root, self.sistema, self.root.quit
+            self.root,
+            self.sistema,
+            al_salir=self.root.quit,
+            al_menu=self._mostrar_bienvenida
         )
         self._pantalla_actual.pack(fill="both", expand=True)
